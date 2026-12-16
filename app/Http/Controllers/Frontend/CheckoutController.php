@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Services\FrontEndService;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 class CheckoutController extends Controller
 {
     protected $frontEndService;
@@ -24,36 +26,144 @@ class CheckoutController extends Controller
         $this->frontEndService = $frontEndService;
     }
 
-    public function landingIndex(Request $request, $productid)
-    {
-         $product = Product::findOrFail($productid);
-         if($request->variant_id){
-            $price = ProductVariant::find($request->variant_id)->sale_price;
-         }else{
-            $price = $product->sale_price;
-         }
+   public function landingIndex($productid)
+{
+    $product = Product::with(['variants', 'images', 'uom'])->findOrFail($productid);
 
-        $cart = session()->get('cart', []);
+    return view('frontend.landing.index', compact('product'));
+}
 
-        if (isset($cart[$product->id])) {
-            $cart[$product->id]['qty']++;
-        } else {
-            $cart[$product->id] = [
-                'id'         => $product->id,
-                'code'       => $product->code,
-                'product_type'  => $product->product_type,
-                'name'       => $product->name,
-                'price'      => $price,
-                'qty'        => 1,
-                'variant_id' => $request->variant_id,
-                'image'      => $product->thumbnail,
-            ];
+public function landingOrder(Request $request, $id)
+{
+    $product = Product::with('variants')->findOrFail($id);
+
+    $request->validate([
+        'name'          => 'required|string|max:100',
+        'phone'         => ['required', 'regex:/^01[3-9]\d{8}$/'],
+        'address'       => 'required|string|min:8',
+        'qty'           => 'required|integer|min:1|max:20',
+        'delivery_area' => 'required|in:inside,outside',
+    ], [
+        'name.required'    => 'অনুগ্রহ করে আপনার নাম দিন।',
+        'phone.required'   => 'মোবাইল নম্বর দিন।',
+        'phone.regex'      => 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।',
+        'address.required' => 'পুরো ঠিকানা লিখুন।',
+        'address.min'      => 'পুরো ঠিকানা লিখুন।',
+    ]);
+
+    // Variant check (stock validation nai)
+    $variant = null;
+    if ($product->variants->count() > 0) {
+        $variant = $product->variants->firstWhere('id', (int) $request->variant_id);
+        if (!$variant) {
+            return back()->withInput()->with('error', 'অনুগ্রহ করে সাইজ/ভ্যারিয়েন্ট সিলেক্ট করুন।');
+        }
+    }
+
+    $qty            = (int) $request->qty;
+    $price          = $variant ? $variant->sale_price : $product->sale_price;
+    $deliveryCharge = $request->delivery_area === 'outside' ? 120 : 60;   // nijer charge onujayi change korun
+    $subtotal       = $price * $qty;
+    $total          = $subtotal + $deliveryCharge;
+
+    DB::beginTransaction();
+
+    try {
+        // 1) User (phone diye khuje, na thakle create). Auto login kora hoy ni.
+        $user = User::where('phone', $request->phone)->first();
+        if (!$user) {
+            $user = User::create([
+                'name'     => $request->name,
+                'phone'    => $request->phone,
+                'address'  => $request->address,
+                'password' => bcrypt(Str::random(12)),
+            ]);
         }
 
-        session()->put('cart', $cart);
+        // 2) Client + COA (client na thakle)
+        $client = Client::where('user_id', $user->id)->first();
+        if (!$client) {
+            $parent  = Coa::findOrFail(7);
+            $prefix  = $parent->head_code;
+            $maxCode = Coa::withTrashed()->where('parent_id', $parent->id)->max('head_code');
+            if ($maxCode) {
+                $next     = str_pad((int) substr($maxCode, strlen($prefix)) + 1, 2, '0', STR_PAD_LEFT);
+                $headCode = $prefix . $next;
+            } else {
+                $headCode = $prefix . '01';
+            }
 
-        return redirect()->route('checkout');
+            $account = Coa::create([
+                'parent_id'   => $parent->id,
+                'head_code'   => $headCode,
+                'head_name'   => $parent->head_name,
+                'transaction' => true,
+                'general'     => false,
+                'head_type'   => $parent->head_type,
+                'status'      => true,
+                'updateable'  => false,
+                'created_by'  => $user->id,
+            ]);
+
+            Client::create([
+                'user_id'        => $user->id,
+                'region_id'      => null,
+                'area_id'        => null,
+                'territory_id'   => null,
+                'coa_id'         => $account->id,
+                'code'           => null,
+                'name'           => $request->name,
+                'contact_person' => $request->name,
+                'phone'          => $request->phone,
+                'email'          => $request->phone . '@email.com',
+                'address'        => $request->address,
+                'bin_no'         => null,
+                'credit_limit'   => 0,
+                'created_by'     => $user->id,
+            ]);
+        }
+
+        // 3) Order
+        $deliveryText = ($request->delivery_area === 'outside' ? 'ঢাকার বাইরে' : 'ঢাকার ভেতরে')
+                        . ' - Delivery ' . $deliveryCharge . ' Tk';
+
+        $order = Order::create([
+            'user_id'        => $user->id,
+            'order_number'   => 'ORD-' . time(),
+            'subtotal'       => $subtotal,
+            'discount'       => 0,
+            'tax'            => 0,
+            'total'          => $total,
+            'payment_method' => 'cod',
+            'status'         => 'pending',
+            'note'           => trim(($request->note ? $request->note . ' | ' : '') . $deliveryText),
+        ]);
+
+        // 4) Order item + stock reduce (0 er niche jabe na)
+        OrderItem::create([
+            'order_id'           => $order->id,
+            'product_id'         => $product->id,
+            'product_variant_id' => $variant->id ?? null,
+            'qty'                => $qty,
+            'price'              => $price,
+            'size'               => $variant->variant ?? null,
+            'total'              => $subtotal,
+        ]);
+
+        if ($variant) {
+            $variant->update(['stock' => max(0, (int) $variant->stock - $qty)]);
+        }
+
+        DB::commit();
+
+        return redirect()->route('order.success')->with('success', 'Order placed successfully');
+
+    } catch (\Throwable $e) {
+        DB::rollBack();
+        Log::error('Landing order failed: ' . $e->getMessage());
+        return back()->withInput()->with('error', 'দুঃখিত, অর্ডার করা যায়নি। আবার চেষ্টা করুন।');
     }
+}
     
   
     public function checkout()

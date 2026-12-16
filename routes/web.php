@@ -52,8 +52,8 @@ Route::post('/buy-now', [CheckoutController::class, 'buyNow'])->name('cart.buyNo
 Route::post('/checkout/place-order', [CheckoutController::class, 'placeOrder'])
     ->name('checkout.placeOrder');
 
-Route::get('/landing/{id}', [CheckoutController::class, 'landingIndex'])
-    ->name('landing.index');
+Route::get('/landing/{id}', [CheckoutController::class, 'landingIndex'])->name('landing.index');
+Route::post('/landing/{id}/order', [CheckoutController::class, 'landingOrder'])->name('landing.order');
 
 /*
 |--------------------------------------------------------------------------
