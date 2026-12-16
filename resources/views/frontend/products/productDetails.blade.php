@@ -146,6 +146,14 @@
     border-color: var(--airas-green);
     box-shadow: var(--shadow-md);
 }
+
+#videoModal {
+    z-index: 99999 !important;
+}
+
+.modal-backdrop {
+    z-index: 99998 !important;
+}
 </style>
 
 <div class="product-details-page py-4 animate__animated animate__fadeInDownBig">
@@ -571,13 +579,14 @@
 
                                     @if($alreadyWishlisted)
 
-                                    <button class="btn btn-outline-danger singlembtn" disabled>
+                                    <!-- <button class="btn btn-outline-danger singlembtn" disabled>
                                         ❤️ Wishlisted
-                                    </button>
+                                    </button> -->
 
                                     @else
 
-                                    <form action="{{ route('wishlist.store', $product->id) }}" method="POST"
+
+                                    <!-- <form action="{{ route('wishlist.store', $product->id) }}" method="POST"
                                         class="d-inline singlembtn">
                                         @csrf
 
@@ -585,9 +594,83 @@
                                             🤍 Wishlist
                                         </button>
 
-                                    </form>
+                                    </form> -->
 
                                     @endif
+                                     @php 
+                                     if($product->category_id){
+                                        $categoryid = $product->category_id;
+                                     }else if($product->parent_id){
+                                        $categoryid = $product->parent_id;
+                                     }else{
+                                        $categoryid = \App\Models\ProductCategory::where('product_id',$product->id)->first()->category_id;
+                                        
+                                     }
+                                     
+                                    $category =\App\Models\Category::find($categoryid);
+                                    @endphp
+
+                                    <button class="btn btn-outline-danger singlembtn"
+                                        data-video="<?= htmlspecialchars($category->url ?? '-') ?>">
+                                        ▶️ Watch
+                                    </button>
+                                   
+                                    <div class="modal fade" id="videoModal" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                                            <div class="modal-content bg-dark border-0 shadow-lg">
+                                                <div class="modal-header border-0 pb-0">
+                                                    <h5 class="modal-title text-white">Now Playing
+                                                        ({{$category->name?? '-'}})
+                                                    </h5>
+                                                    <button type="button" class="btn-close btn-close-white"
+                                                        data-bs-dismiss="modal" aria-label="Close"></button>
+                                                </div>
+                                                <div class="modal-body p-2">
+                                                    <div class="ratio ratio-16x9">
+                                                        <iframe id="ytFrame" src="" title="YouTube video"
+                                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                            allowfullscreen style="border-radius:8px;"></iframe>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <script>
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        const modalEl = document.getElementById('videoModal');
+
+                                        // Modal ke body te move kora (sob theke important fix)
+                                        document.body.appendChild(modalEl);
+
+                                        const frame = document.getElementById('ytFrame');
+                                        const modal = new bootstrap.Modal(modalEl);
+
+                                        function getYouTubeId(url) {
+                                            const m = url.match(
+                                                /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/
+                                                );
+                                            return m ? m[1] : null;
+                                        }
+
+                                        document.querySelectorAll('.singlembtn').forEach(btn => {
+                                            btn.addEventListener('click', function() {
+                                                const id = getYouTubeId(this.dataset.video ||
+                                                    '');
+                                                if (!id) {
+                                                    alert('Invalid YouTube link');
+                                                    return;
+                                                }
+                                                frame.src =
+                                                    `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
+                                                modal.show();
+                                            });
+                                        });
+
+                                        modalEl.addEventListener('hidden.bs.modal', () => frame.src = '');
+                                    });
+                                    </script>
+
+
 
 
                                     <!-- BUY NOW -->
@@ -665,7 +748,8 @@
                                 <div class="tab-pane fade show active" id="description">
                                     {!! $product->description !!}
 
-                                    <br><br><br><h6 class="mb-3">
+                                    <br><br><br>
+                                    <h6 class="mb-3">
                                         Customer Reviews ({{ $product->reviews->count() }})
                                     </h6>
                                     @forelse($product->reviews as $review)
@@ -718,15 +802,15 @@
                                             Please <a href="{{ route('login') }}">login</a> to write a review.
                                         </p>
                                         @endauth
-                                </div>
-
-                              
+                                    </div>
 
 
 
-                                {{-- REVIEW LIST --}}
-                                <div class="tab-pane fade" id="reviews">
-                                    
+
+
+                                    {{-- REVIEW LIST --}}
+                                    <div class="tab-pane fade" id="reviews">
+
                                     </div>
 
                                     {{-- REVIEW LIST \\\\--}}
@@ -748,19 +832,18 @@
 
                         @foreach($relatedProducts ?? [] as $item)
                         <a href="{{ route('product.details', $item->id) }}">
-                        <div class="border d-flex mb-3 related-item" style="margin-top:10px;">
-                            <img src="{{ asset($item->thumbnail) }}" class="me-2" width="60" alt="">
-                            <div>
-                                <span class="small fw-semibold d-block"
-                                    style="color: var(--airas-green-900)">
-                                    {{ \Illuminate\Support\Str::limit($item->name, 30) }}
-</span>
-                                <p style="color: var(--ink-soft)">{{ $item->code }}</p>
-                                <span class="text-danger">
-                                    {{ number_format($item->sale_price ?? $item->regular_price, 2) }} ৳
-                                </span>
+                            <div class="border d-flex mb-3 related-item" style="margin-top:10px;">
+                                <img src="{{ asset($item->thumbnail) }}" class="me-2" width="60" alt="">
+                                <div>
+                                    <span class="small fw-semibold d-block" style="color: var(--airas-green-900)">
+                                        {{ \Illuminate\Support\Str::limit($item->name, 30) }}
+                                    </span>
+                                    <p style="color: var(--ink-soft)">{{ $item->code }}</p>
+                                    <span class="text-danger">
+                                        {{ number_format($item->sale_price ?? $item->regular_price, 2) }} ৳
+                                    </span>
+                                </div>
                             </div>
-                        </div>
                         </a>
                         @endforeach
 
