@@ -657,7 +657,6 @@ h1, h2, h3, h4, h5, h6 {
 
 .search-box .form-control {
     height: 46px;
-    border: 2px solid var(--airas-green);
     border-radius: 999px;
     padding: 0 64px 0 20px;
     background: #fff;
@@ -1008,8 +1007,8 @@ h1, h2, h3, h4, h5, h6 {
     flex-direction: column;
     height: 100%;
     background-color: #fff;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 1px solid #e3f7e3;
+    /* border-radius: var(--radius); */
     /* padding: 10px; */
     text-align: center;
     transition: border-color .2s, box-shadow .2s;
@@ -1026,7 +1025,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .product-card-image {
     background: #f7faf7;
-    border-radius: var(--radius-sm);
+    /* border-radius: var(--radius-sm); */
     overflow: hidden;
     margin-bottom: 10px;
 }
@@ -1117,12 +1116,13 @@ del .Price-amount { text-decoration: line-through; }
 
 .product-card-action .btn,
 .btn-cart {
-    width: 100%;
+    width: 90%;
     background-color: var(--airas-green);
     border-color: var(--airas-green);
     color: #fff;
     padding: .45rem .6rem;
     font-size: 13px;
+    margin:2%;
 }
 
 .product-card-action .btn:hover,

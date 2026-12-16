@@ -92,8 +92,8 @@ $megacategories = App\Models\Category::whereNull('parent_id')->where('position',
 }
 
 .author-section .author-card-img img {
-    width: 100%;
-    height: 100%;
+    width: 80%;
+    height: 90%;
     object-fit: cover;
     display: block;
     transition: transform .35s ease;

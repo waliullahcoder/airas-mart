@@ -23,6 +23,38 @@ class CheckoutController extends Controller
     {
         $this->frontEndService = $frontEndService;
     }
+
+    public function landingIndex(Request $request, $productid)
+    {
+         $product = Product::findOrFail($productid);
+         if($request->variant_id){
+            $price = ProductVariant::find($request->variant_id)->sale_price;
+         }else{
+            $price = $product->sale_price;
+         }
+
+        $cart = session()->get('cart', []);
+
+        if (isset($cart[$product->id])) {
+            $cart[$product->id]['qty']++;
+        } else {
+            $cart[$product->id] = [
+                'id'         => $product->id,
+                'code'       => $product->code,
+                'product_type'  => $product->product_type,
+                'name'       => $product->name,
+                'price'      => $price,
+                'qty'        => 1,
+                'variant_id' => $request->variant_id,
+                'image'      => $product->thumbnail,
+            ];
+        }
+
+        session()->put('cart', $cart);
+
+        return redirect()->route('checkout');
+    }
+    
   
     public function checkout()
     {
