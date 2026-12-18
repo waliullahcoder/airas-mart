@@ -1144,7 +1144,7 @@ del .Price-amount { text-decoration: line-through; }
     margin: 8px auto;
     width: 110px;
     border: 2px solid var(--airas-green-100);
-    border-radius: 50%;
+    /* border-radius: 50%; */
     padding: .25em;
     background: #fff;
 }

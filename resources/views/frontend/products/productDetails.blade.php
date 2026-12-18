@@ -579,14 +579,14 @@
 
                                     @if($alreadyWishlisted)
 
-                                    <!-- <button class="btn btn-outline-danger singlembtn" disabled>
+                                    <button class="btn btn-outline-danger singlembtn" disabled>
                                         ❤️ Wishlisted
-                                    </button> -->
+                                    </button>
 
                                     @else
 
 
-                                    <!-- <form action="{{ route('wishlist.store', $product->id) }}" method="POST"
+                                    <form action="{{ route('wishlist.store', $product->id) }}" method="POST"
                                         class="d-inline singlembtn">
                                         @csrf
 
@@ -594,7 +594,7 @@
                                             🤍 Wishlist
                                         </button>
 
-                                    </form> -->
+                                    </form>
 
                                     @endif
                                      @php 
