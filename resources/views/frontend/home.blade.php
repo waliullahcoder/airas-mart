@@ -179,7 +179,7 @@
                 <a href="{{ route('category.index', [$category->id, $category->slug, $category->name]) }}" class="section-link">See All</a>
             </div>
 
-            <div class="header-image-wrapper" style="width:100%;height:300px;">
+            <div class="header-image-wrapper" style="width:100%;height:50%;">
                 <img src="{{ $category->image != null ? asset($category->image) : asset('frontend/images/blank_header.jpg') }}" class="header-live-animation" alt="{{ $category->name }}">
             </div>
 
