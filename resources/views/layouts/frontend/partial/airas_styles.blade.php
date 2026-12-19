@@ -194,7 +194,7 @@ body{font-family:'Poppins',system-ui,sans-serif;color:var(--ink);background:var(
 @media (max-width:991.98px){
   .header-logo img{height:44px}.header-middle.am-mid{padding:10px 0 8px}
   .am-hero-grid{grid-template-columns:1fr}.am-side{display:none}
-  .am-hero-main .swiper-slide img{height:200px}
+  .am-hero-main .swiper-slide img{height:105px}
   .am-features{display:flex;overflow-x:auto;scrollbar-width:none}.am-feature{flex:0 0 190px;flex-direction:row;text-align:left}
   .am-promos{grid-template-columns:1fr}.am-promo > i{font-size:64px}
   .am-hero-fallback{min-height:220px;padding:20px}
